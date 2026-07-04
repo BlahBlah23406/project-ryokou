@@ -1,0 +1,18 @@
+{
+  "name": "flight-prayer-planner",
+  "version": "1.0.0",
+  "description": "A Node.js web application that helps Muslim travelers plan Islamic prayers during flights.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js"
+  },
+  "keywords": ["prayer", "islam", "flight", "travel", "adhan"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "adhan": "^4.4.3",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  }
+}

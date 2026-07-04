@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flight Prayer Planner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="geometric-bg"></div>
+  <div class="container">
+    <header class="hero">
+      <div class="hero-icon">☪</div>
+      <h1>Flight Prayer Planner</h1>
+      <p class="subtitle">Plan your <span class="arabic">ṣalāh</span> during travel with ease and accuracy</p>
+    </header>
+
+    <main>
+      <section class="card input-card">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="flight" role="tab" aria-selected="true">Search Flight Code</button>
+          <button class="tab" data-tab="manual" role="tab" aria-selected="false">Manual Entry</button>
+        </div>
+
+        <div class="tab-panels">
+          <div class="tab-panel active" id="panel-flight">
+            <div class="form-row api-key-row">
+              <label for="apiKey">AviationStack API Key</label>
+              <div class="password-input-wrap">
+                <input type="password" id="apiKey" placeholder="Paste your free key from aviationstack.com" autocomplete="off">
+                <button type="button" id="toggleApiKey" class="toggle-password" aria-label="Show API key">Show</button>
+              </div>
+              <small class="helper">Paste your free key from aviationstack.com — stored only in your browser.</small>
+            </div>
+            <div class="form-row">
+              <label for="flightCode">Flight code</label>
+              <div class="input-with-btn">
+                <input type="text" id="flightCode" placeholder="e.g. BA123, EK215" autocomplete="off">
+                <button id="searchFlight" class="btn primary">Search</button>
+              </div>
+            </div>
+            <div id="flightResult" class="search-result"></div>
+          </div>
+
+          <div class="tab-panel" id="panel-manual">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="manualDep">Departure IATA</label>
+                <input type="text" id="manualDep" maxlength="3" placeholder="JFK">
+              </div>
+              <div class="form-group">
+                <label for="manualArr">Arrival IATA</label>
+                <input type="text" id="manualArr" maxlength="3" placeholder="DXB">
+              </div>
+              <div class="form-group span-2">
+                <label for="manualDepTime">Departure time (local)</label>
+                <input type="datetime-local" id="manualDepTime">
+              </div>
+              <div class="form-group span-2">
+                <label for="manualArrTime">Arrival time (local)</label>
+                <input type="datetime-local" id="manualArrTime">
+              </div>
+              <div class="form-group span-2">
+                <label for="manualAirline">Airline (optional)</label>
+                <input type="text" id="manualAirline" placeholder="Emirates">
+              </div>
+              <div class="form-group span-2">
+                <label for="manualFlight">Flight number (optional)</label>
+                <input type="text" id="manualFlight" placeholder="EK215">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="options-row">
+          <div class="form-group">
+            <label for="calcMethod">Calculation method</label>
+            <select id="calcMethod">
+              <option value="auto">Auto (MWL default; Makkah for Saudi)</option>
+              <option value="MWL">Muslim World League (MWL)</option>
+              <option value="ISNA">Islamic Society of North America (ISNA)</option>
+              <option value="Egyptian">Egyptian</option>
+              <option value="Makkah">Umm al-Qura (Makkah)</option>
+              <option value="Karachi">Karachi</option>
+              <option value="Tehran">Tehran</option>
+              <option value="Gulf">Gulf</option>
+              <option value="Turkey">Turkey</option>
+              <option value="Russia">Russia</option>
+              <option value="France">France</option>
+              <option value="Singapore">Singapore</option>
+            </select>
+          </div>
+          <button id="analyzeBtn" class="btn primary large">Analyze Prayers</button>
+        </div>
+      </section>
+
+      <section id="results" class="results hidden">
+        <div class="card flight-card">
+          <div class="route-header">
+            <div class="route-airports">
+              <span id="resDepIata">JFK</span>
+              <span class="route-line">✈</span>
+              <span id="resArrIata">DXB</span>
+            </div>
+            <div id="resAirline" class="airline">Airline</div>
+          </div>
+          <div class="flight-details">
+            <div>
+              <div class="label">Departure</div>
+              <div id="resDepTime" class="time"></div>
+              <div id="resDepTz" class="tz"></div>
+              <div id="resDepName" class="airport-name"></div>
+            </div>
+            <div class="duration-box">
+              <div id="resDuration" class="duration"></div>
+              <div id="resStatus" class="status-badge"></div>
+            </div>
+            <div class="right">
+              <div class="label">Arrival</div>
+              <div id="resArrTime" class="time"></div>
+              <div id="resArrTz" class="tz"></div>
+              <div id="resArrName" class="airport-name"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h2>Prayer Times at Departure</h2>
+            <div id="depPrayerTable" class="prayer-table"></div>
+          </div>
+          <div class="card">
+            <h2>Prayer Times at Arrival</h2>
+            <div id="arrPrayerTable" class="prayer-table"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Flight Timeline</h2>
+          <div id="timeline" class="timeline"></div>
+        </div>
+
+        <div class="card">
+          <h2>Prayer Analysis</h2>
+          <p class="method-note">Calculation method: <strong id="resMethod"></strong></p>
+          <div id="prayerAnalysis" class="analysis-grid"></div>
+        </div>
+      </section>
+
+      <section id="error" class="error hidden"></section>
+    </main>
+
+    <footer>
+      <p>Times are shown in each airport's local timezone. Pray on board facing the Qibla when needed.</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
