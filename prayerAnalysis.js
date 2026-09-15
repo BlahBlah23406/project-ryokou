@@ -77,6 +77,55 @@ function toLocalInputValue(utcDate, timeZone) {
   return `${datePart}T${timePart}`;
 }
 
+function parseAirportTime(timeStr, timeZone) {
+  if (!timeStr) return null;
+  if (timeStr instanceof Date) return isNaN(timeStr.getTime()) ? null : timeStr;
+  const str = String(timeStr).trim();
+  
+  const hasNonZeroOffset = /[+-](?:0[1-9]|1[0-4]):?[0-5]\d$/.test(str) && !/[+-]00:?00$/.test(str);
+  if (hasNonZeroOffset) {
+    const d = new Date(str);
+    if (!isNaN(d.getTime())) return d;
+  }
+
+  const match = str.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2})?)/);
+  if (!match) {
+    const d = new Date(str);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  const datePart = match[1];
+  let timePart = match[2];
+  if (timePart.length === 5) timePart += ':00';
+
+  if (!timeZone) {
+    const d = new Date(`${datePart}T${timePart}Z`);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  const targetUtc = new Date(`${datePart}T${timePart}Z`);
+  if (isNaN(targetUtc.getTime())) return null;
+
+  let guess = new Date(targetUtc.getTime());
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    hourCycle: 'h23'
+  });
+
+  for (let i = 0; i < 3; i++) {
+    const parts = {};
+    formatter.formatToParts(guess).forEach(p => { parts[p.type] = p.value; });
+    const formattedStr = `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}Z`;
+    const formattedAsUtc = new Date(formattedStr);
+    const diff = targetUtc.getTime() - formattedAsUtc.getTime();
+    if (diff === 0) break;
+    guess = new Date(guess.getTime() + diff);
+  }
+  return guess;
+}
+
 async function getPrayerTimesForDate(date, airport, methodKey) {
   const { PrayerTimes } = await getAdhan();
   const coords = await getCoordinates(airport);
@@ -196,9 +245,9 @@ async function analyzePrayers({
   if (!depAirport) throw new Error(`Unknown departure airport: ${departureIata}`);
   if (!arrAirport) throw new Error(`Unknown arrival airport: ${arrivalIata}`);
 
-  const depUtc = new Date(departureUtc);
-  const arrUtc = new Date(arrivalUtc);
-  if (isNaN(depUtc.getTime()) || isNaN(arrUtc.getTime())) {
+  const depUtc = parseAirportTime(departureUtc, depAirport.timezone);
+  const arrUtc = parseAirportTime(arrivalUtc, arrAirport.timezone);
+  if (!depUtc || !arrUtc || isNaN(depUtc.getTime()) || isNaN(arrUtc.getTime())) {
     throw new Error('Invalid departure or arrival time');
   }
   if (arrUtc <= depUtc) throw new Error('Arrival must be after departure');
@@ -520,6 +569,7 @@ module.exports = {
   formatInTz,
   formatFullInTz,
   toLocalInputValue,
+  parseAirportTime,
   FIVE_PRAYERS,
   CALCULATION_METHODS
 };
